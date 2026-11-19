@@ -380,7 +380,9 @@ export const COLOR_TOKENS: Record<keyof ThemeColors, string> = {
 /** Numbers are pixels; strings are used as written. Characters that could break out of a declaration are dropped. */
 export function toCssValue(value: number | string): string {
   if (typeof value === "number") return `${value}px`;
-  return value.replace(/[;{}]/g, "").trim();
+  // `;{}` would end the declaration or rule; `<>` could close the inline <style> element the
+  // theme is rendered into. No color, length or font stack needs any of them.
+  return value.replace(/[;{}<>]/g, "").trim();
 }
 
 export function colorDeclarations(colors: Partial<ThemeColors> | undefined, into: Record<string, string>): void {

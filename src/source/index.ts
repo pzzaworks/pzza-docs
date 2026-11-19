@@ -56,7 +56,12 @@ const DEFAULT_LOCALE_KEY = "";
 const WORKING_DIR = process.cwd();
 
 export function createSourceWithComponents(config: ResolvedDocsConfig, components: MDXComponents): Source {
-  const contentDir = path.isAbsolute(config.contentDir) ? config.contentDir : path.join(WORKING_DIR, config.contentDir);
+  // The content folder is only known at runtime, so Turbopack cannot scope this path and would trace
+  // the whole project into standalone output. Sites include their content folder explicitly instead
+  // with `outputFileTracingIncludes` (docs: Project structure > Deployment).
+  const contentDir = path.isAbsolute(config.contentDir)
+    ? config.contentDir
+    : path.join(/*turbopackIgnore: true*/ WORKING_DIR, config.contentDir);
   const store = new FileStore({
     contentDir,
     baseUrl: config.baseUrl,

@@ -26,6 +26,8 @@ export interface LoadedFile {
   page: PageData;
   /** Markdown body with the frontmatter removed. */
   body: string;
+  /** File mtime the entry was read at. Unlike `page.lastModified` (a commit time with the git source) it changes on every edit. */
+  mtimeMs: number;
 }
 
 interface CacheEntry<T> {
@@ -67,9 +69,19 @@ export function slugFromFile(relativeFile: string, locales: readonly string[]): 
   return segments;
 }
 
+/**
+ * Percent-encodes one path segment the way browsers encode a typed pathname, plus `?` and `#`,
+ * which would otherwise end the path. Keeping the browser's encoding means `usePathname()`
+ * matches page URLs for file names with spaces or non-ASCII characters.
+ */
+function encodeSegment(segment: string): string {
+  return encodeURI(segment).replace(/[?#]/g, (char) => encodeURIComponent(char));
+}
+
 export function urlFromSlug(baseUrl: string, slug: string[]): string {
   if (slug.length === 0) return baseUrl;
-  return baseUrl === "/" ? `/${slug.join("/")}` : `${baseUrl}/${slug.join("/")}`;
+  const path = slug.map(encodeSegment).join("/");
+  return baseUrl === "/" ? `/${path}` : `${baseUrl}/${path}`;
 }
 
 function readFrontmatter(data: Record<string, unknown>, fallbackTitle: string): PageFrontmatter {
@@ -180,7 +192,7 @@ export class FileStore {
       frontmatter: parsed.data,
       lastModified: await this.resolveLastModified(absolutePath, info.mtimeMs, info.mtime),
     };
-    const value: LoadedFile = { page, body: parsed.content };
+    const value: LoadedFile = { page, body: parsed.content, mtimeMs: info.mtimeMs };
     this.fileCache.set(absolutePath, { mtimeMs: info.mtimeMs, value });
     return value;
   }
@@ -192,7 +204,8 @@ export class FileStore {
     return { ...page, url, locale: locale ?? page.locale };
   }
 
-  private async resolveLastModified(file: string, mtimeMs: number, mtime: Date): Promise<Date> {
+  private async resolveLastModified(file: string, mtimeMs: number, mtime: Date): Promise<Date | undefined> {
+    if (this.lastModifiedSource === false) return undefined;
     if (this.lastModifiedSource === "git") return (await getGitLastModified(file, mtimeMs)) ?? mtime;
     return mtime;
   }
@@ -221,6 +234,11 @@ export class FileStore {
    * render in the source language.
    */
   async scan(locale?: string): Promise<ScanResult> {
+    // The locale becomes a path segment with the directory strategy, so anything that is not a
+    // configured locale (for example an unvalidated route parameter such as "../..") is refused.
+    if (locale !== undefined && !this.locales.includes(locale)) {
+      throw new Error(`Unknown locale "${locale}". Add it to \`locales\` in the docs config.`);
+    }
     const hash = createHash("sha1");
     const root = this.strategy === "directory" ? await this.scanLocaleDirs("", locale, hash) : await this.scanDir("", locale, hash);
     return { root, hash: hash.digest("hex") };

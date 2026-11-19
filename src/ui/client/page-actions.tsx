@@ -37,7 +37,6 @@ function promptFor(markdownPath: string, siteUrl?: string): string {
 export function PageActions({ markdownUrl, editUrl, pageUrl, siteUrl }: PageActionsProps) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<MenuItem[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -57,28 +56,24 @@ export function PageActions({ markdownUrl, editUrl, pageUrl, siteUrl }: PageActi
     }
   }, [markdownUrl]);
 
-  // Prompt URLs need `window.location.origin`, so they are built when the menu opens rather than during render.
-  const toggle = useCallback(() => {
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        const source = markdownUrl ?? pageUrl;
-        const list: MenuItem[] = [];
-        if (editUrl) list.push({ label: labels.openInGitHub, href: editUrl, external: true, icon: <GitHubIcon /> });
-        if (markdownUrl) list.push({ label: labels.viewAsMarkdown, href: absolute(markdownUrl, siteUrl), external: true, icon: <MarkdownIcon /> });
-        if (source) {
-          const prompt = encodeURIComponent(promptFor(source, siteUrl));
-          list.push(
-            { label: fillLabel(labels.openIn, { name: "Claude" }), href: `https://claude.ai/new?q=${prompt}`, external: true, icon: <ClaudeIcon /> },
-            { label: fillLabel(labels.openIn, { name: "ChatGPT" }), href: `https://chatgpt.com/?hints=search&q=${prompt}`, external: true, icon: <OpenAIIcon /> },
-            { label: fillLabel(labels.openIn, { name: "Cursor" }), href: `https://cursor.com/link/prompt?text=${prompt}`, external: true, icon: <CursorIcon /> },
-          );
-        }
-        setItems(list);
-      }
-      return next;
-    });
-  }, [editUrl, markdownUrl, pageUrl, siteUrl]);
+  const toggle = (): void => setOpen((prev) => !prev);
+
+  // Prompt URLs may need `window.location.origin`. The menu only renders after a click, so this
+  // never runs on the server, and it always reflects the current props and labels.
+  const items: MenuItem[] = [];
+  if (open) {
+    const source = markdownUrl ?? pageUrl;
+    if (editUrl) items.push({ label: labels.openInGitHub, href: editUrl, external: true, icon: <GitHubIcon /> });
+    if (markdownUrl) items.push({ label: labels.viewAsMarkdown, href: absolute(markdownUrl, siteUrl), external: true, icon: <MarkdownIcon /> });
+    if (source) {
+      const prompt = encodeURIComponent(promptFor(source, siteUrl));
+      items.push(
+        { label: fillLabel(labels.openIn, { name: "Claude" }), href: `https://claude.ai/new?q=${prompt}`, external: true, icon: <ClaudeIcon /> },
+        { label: fillLabel(labels.openIn, { name: "ChatGPT" }), href: `https://chatgpt.com/?hints=search&q=${prompt}`, external: true, icon: <OpenAIIcon /> },
+        { label: fillLabel(labels.openIn, { name: "Cursor" }), href: `https://cursor.com/link/prompt?text=${prompt}`, external: true, icon: <CursorIcon /> },
+      );
+    }
+  }
 
   useEffect(() => {
     if (!open) return;

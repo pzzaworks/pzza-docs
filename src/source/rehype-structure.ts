@@ -14,9 +14,29 @@ export interface StructuredContent {
   content: string;
 }
 
+/** 1-based, inclusive line range in the MDX body. */
+export interface LineRange {
+  startLine: number;
+  endLine: number;
+}
+
+export interface SourceHeading extends LineRange {
+  id: string;
+  depth: number;
+}
+
+/** Where headings sit in the source, so the raw Markdown can be annotated with the ids the page renders. */
+export interface SourceHeadings {
+  /** Rendered headings with their final ids. */
+  headings: SourceHeading[];
+  /** `[toc]` headings, which are not rendered and are dropped from the Markdown output too. */
+  tocOnly: LineRange[];
+}
+
 export interface PageStructure {
   headings: StructuredHeading[];
   contents: StructuredContent[];
+  source: SourceHeadings;
 }
 
 const HEADING = /^h([1-6])$/;
@@ -27,8 +47,9 @@ function hasBlockChild(node: Element): boolean {
 }
 
 /**
- * Extracts headings and text blocks for the search index. Runs after
- * rehype-slug (ids) and before the shiki step (code is skipped).
+ * Extracts headings and text blocks for the search index, and the source
+ * position of every heading. Runs after the heading ids are assigned and
+ * before the shiki step (code is skipped).
  */
 export function rehypeStructure(target: PageStructure) {
   return () => (tree: Root): void => {
@@ -40,8 +61,11 @@ export function rehypeStructure(target: PageStructure) {
       if (heading) {
         const id = node.properties["id"];
         if (typeof id === "string") {
+          const depth = Number(heading[1]);
           current = id;
-          target.headings.push({ id, content: toString(node).trim(), depth: Number(heading[1]) });
+          target.headings.push({ id, content: toString(node).trim(), depth });
+          const position = node.position;
+          if (position) target.source.headings.push({ id, depth, startLine: position.start.line, endLine: position.end.line });
         }
         return SKIP;
       }

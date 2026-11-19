@@ -10,7 +10,7 @@ export interface TocOptions {
 
 const HEADING = /^h([1-6])$/;
 
-/** Collects headings within the configured depth range (after rehype-slug assigned ids). */
+/** Collects headings within the configured depth range (after rehypeHeadingIds assigned ids). */
 export function rehypeToc(target: TocItem[], options: TocOptions) {
   return () => (tree: Root): void => {
     visit(tree, "element", (node: Element) => {

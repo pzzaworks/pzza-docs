@@ -36,7 +36,7 @@ export function Card({ title, description, href, icon, children, className }: Ca
 
   if (!href) return <div className={classes}>{body}</div>;
 
-  const external = /^https?:\/\//.test(href);
+  const external = /^https?:\/\//.test(href) || href.startsWith("//");
   if (external) {
     return (
       <a className={classes} href={href} target="_blank" rel="noreferrer noopener">

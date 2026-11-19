@@ -59,12 +59,15 @@ interface Candidate {
  * when present (see `MetaFile.pages` for the grammar); otherwise the index page
  * comes first, then pages and folders by `order` and name.
  */
-export function buildFolder(dir: ScannedDir, locales: readonly string[]): PageTreeFolder {
+export function buildFolder(dir: ScannedDir, locales: readonly string[], isRoot = false): PageTreeFolder {
   const meta = dir.meta;
   const indexPage = dir.pages.find((p) => isIndex(p, locales));
   const others = dir.pages.filter((p) => !isIndex(p, locales));
   const dirName = path.posix.basename(dir.dir);
   const idBase = dir.dir || "root";
+  // A route group only organises the sidebar; it never links anywhere itself, so its index page
+  // stays an ordinary child instead of turning the group label into a link.
+  const group = isRouteGroup(dirName);
 
   const folders = new Map<string, { scanned: ScannedDir; node: PageTreeFolder }>();
   for (const sub of dir.dirs) {
@@ -79,6 +82,15 @@ export function buildFolder(dir: ScannedDir, locales: readonly string[]): PageTr
     if (page) return pageNode(page);
     return folders.get(name)?.node;
   };
+
+  let index: PageTreePage | undefined = indexPage && !group ? pageNode(indexPage) : undefined;
+  if (meta?.pagesIndex) {
+    const link = LINK.exec(meta.pagesIndex);
+    const resolved = link ? linkNode(link, `${idBase}#index-link`) : lookup(meta.pagesIndex);
+    if (resolved?.type === "page") index = resolved;
+  }
+  // The root folder is never rendered (its children are the tree), so its label cannot link to the index either.
+  const indexLinkedByFolder = !isRoot && indexPage !== undefined && index?.url === indexPage.url;
 
   const candidates = (): Candidate[] => {
     const items: Candidate[] = [];
@@ -120,6 +132,12 @@ export function buildFolder(dir: ScannedDir, locales: readonly string[]): PageTr
           .filter((c) => !consumed.has(c.name))
           .sort(byOrderThenName);
         if (entry === REST_REVERSED) rest.reverse();
+        // An index page nothing else links to (in the root folder, a route group, or a folder whose
+        // pagesIndex points elsewhere) leads the rest, as it does without meta.json; otherwise it would vanish.
+        if (indexPage && !indexLinkedByFolder && !consumed.has("index")) {
+          consumed.add("index");
+          children.push(pageNode(indexPage));
+        }
         children.push(...rest.map((c) => c.node));
         return;
       }
@@ -144,16 +162,6 @@ export function buildFolder(dir: ScannedDir, locales: readonly string[]): PageTr
     children = indexPage ? [pageNode(indexPage), ...rest] : rest;
   }
 
-  // A route group only organises the sidebar; it never links anywhere itself, so its index page
-  // stays an ordinary child instead of turning the group label into a link.
-  const group = isRouteGroup(dirName);
-  let index: PageTreePage | undefined = indexPage && !group ? pageNode(indexPage) : undefined;
-  if (meta?.pagesIndex) {
-    const link = LINK.exec(meta.pagesIndex);
-    const resolved = link ? linkNode(link, `${idBase}#index-link`) : lookup(meta.pagesIndex);
-    if (resolved?.type === "page") index = resolved;
-  }
-
   const fallbackName = group ? titleFromName(dirName.slice(1, -1)) : titleFromName(dirName);
   return {
     type: "folder",
@@ -171,7 +179,7 @@ export function buildFolder(dir: ScannedDir, locales: readonly string[]): PageTr
 }
 
 export function buildTree(root: ScannedDir, locales: readonly string[]): PageTreeNode[] {
-  return buildFolder(root, locales).children;
+  return buildFolder(root, locales, true).children;
 }
 
 /** Throws when two different files resolve to the same URL (for example across route groups). */

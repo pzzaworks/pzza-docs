@@ -76,7 +76,17 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     return locale;
   };
 
-  const scan = (locale?: string): Promise<ScanResult> => store.scan(normalizeLocale(locale));
+  // Locales usually come straight from a route segment. Only configured ones reach the
+  // filesystem or the per-locale caches; any other value behaves as a locale without pages.
+  const isKnownLocale = (locale?: string): boolean => {
+    const normalized = normalizeLocale(locale);
+    return normalized === undefined || config.locales.includes(normalized);
+  };
+
+  const scan = async (locale?: string): Promise<ScanResult> => {
+    if (!isKnownLocale(locale)) return { root: { dir: "", pages: [], dirs: [] }, hash: "" };
+    return store.scan(normalizeLocale(locale));
+  };
 
   const collectPages = (result: ScanResult): PageData[] => {
     const out: PageData[] = [];
@@ -92,6 +102,7 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
   const getPages = async (locale?: string): Promise<PageData[]> => collectPages(await scan(locale));
 
   const getPageTree = async (locale?: string): Promise<PageTreeNode[]> => {
+    if (!isKnownLocale(locale)) return [];
     const result = await scan(locale);
     collectPages(result);
     const key = normalizeLocale(locale) ?? DEFAULT_LOCALE_KEY;
@@ -106,7 +117,8 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
   // carries the URL and locale of the request (one file can serve several locales).
   const compilePage = async (data: PageData): Promise<CompiledPageResult> => {
     const loaded = await store.loadFile(data.path);
-    const mtimeMs = loaded.page.lastModified.getTime();
+    // Keyed by the file mtime: `lastModified` can be a commit time, which stays put while the file is edited.
+    const mtimeMs = loaded.mtimeMs;
     let entry = compiledCache.get(data.path);
     if (!entry || entry.mtimeMs !== mtimeMs) {
       const { toc, content, structure } = await compileMdx(loaded.body, data.path, components, { toc: config.toc, codeThemes, math: config.math });
@@ -122,17 +134,23 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     return pages.find((p) => p.slug.join("/") === key);
   };
 
-  const pagesInTreeOrder = async (locale?: string): Promise<PageData[]> => {
+  /** Pages in sidebar reading order, and the pages the tree does not show (excluded or not listed in meta.json). */
+  const treeOrder = async (locale?: string): Promise<{ visible: PageData[]; hidden: PageData[] }> => {
     const [pages, tree] = await Promise.all([getPages(locale), getPageTree(locale)]);
     const byUrl = new Map(pages.map((p) => [p.url, p]));
-    const ordered: PageData[] = [];
+    const visible: PageData[] = [];
     for (const link of flattenTree(tree)) {
       const page = byUrl.get(link.url);
-      if (page) ordered.push(page);
+      if (page) visible.push(page);
     }
-    // Pages hidden from the tree (not listed in meta.json) still get indexed, after the visible ones.
-    for (const page of pages) if (!ordered.includes(page)) ordered.push(page);
-    return ordered;
+    const shown = new Set(visible);
+    return { visible, hidden: pages.filter((page) => !shown.has(page)) };
+  };
+
+  // Hidden pages are still served, so they stay in the search index and llms-full.txt, after the visible ones.
+  const pagesInTreeOrder = async (locale?: string): Promise<PageData[]> => {
+    const { visible, hidden } = await treeOrder(locale);
+    return [...visible, ...hidden];
   };
 
   const buildSearchIndex = async (locale?: string): Promise<SearchRecord[]> => {
@@ -154,7 +172,11 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     return records;
   };
 
-  const getMarkdownFor = async (data: PageData): Promise<string> => toMarkdown(data, (await store.loadFile(data.path)).body);
+  // Anchors come from the compiled page so they always match the ids rendered on the HTML page.
+  const getMarkdownFor = async (data: PageData): Promise<string> => {
+    const [{ body }, { structure }] = await Promise.all([store.loadFile(data.path), compilePage(data)]);
+    return toMarkdown(data, body, structure.source);
+  };
 
   return {
     getPages,
@@ -164,6 +186,7 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     },
     getPageTree,
     async getSearchIndex(locale) {
+      if (!isKnownLocale(locale)) return [];
       const result = await scan(locale);
       const key = normalizeLocale(locale) ?? DEFAULT_LOCALE_KEY;
       const cached = searchCache.get(key);
@@ -175,9 +198,11 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     async getNeighbours(slug, locale) {
       const data = await findPage(slug, locale);
       if (!data) return {};
-      // Link items from meta.json are not pages, so they never take part in prev/next.
-      const pages = await pagesInTreeOrder(locale);
+      // Only pages the sidebar shows take part in prev/next: link items from meta.json are not pages,
+      // and pages hidden with "!name" (or left out of `pages`) must not be advertised next to visible ones.
+      const { visible: pages } = await treeOrder(locale);
       const index = pages.findIndex((p) => p.url === data.url);
+      if (index === -1) return {};
       const toLink = (page: PageData | undefined) => (page ? { name: page.title, url: page.url } : undefined);
       return { previous: toLink(pages[index - 1]), next: toLink(pages[index + 1]) };
     },

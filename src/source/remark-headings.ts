@@ -3,6 +3,7 @@ import type { Heading, Root, Text } from "mdast";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import type { TocItem } from "../types.js";
+import type { LineRange } from "./rehype-structure.js";
 
 export const CUSTOM_ID = /\s*\[#([^\]\s]+)\]\s*$/;
 export const TOC_HIDE = /\s*\[!toc\]\s*$/i;
@@ -32,7 +33,7 @@ function stripSuffix(node: Heading, pattern: RegExp): RegExpExecArray | undefine
  * - `## Title [!toc]` renders the heading but hides it from the TOC
  * - `## Title [toc]` adds a TOC entry without rendering the heading
  */
-export function remarkHeadingControls(tocOnly: TocItem[]) {
+export function remarkHeadingControls(tocOnly: TocItem[], tocOnlyLines: LineRange[] = []) {
   return () => (tree: Root): void => {
     const slugger = new GithubSlugger();
     const removals: { parent: { children: unknown[] }; index: number }[] = [];
@@ -50,6 +51,7 @@ export function remarkHeadingControls(tocOnly: TocItem[]) {
         const title = toString(node).trim();
         const id = typeof props["id"] === "string" ? props["id"] : slugger.slug(title);
         tocOnly.push({ id, title, depth: node.depth });
+        if (node.position) tocOnlyLines.push({ startLine: node.position.start.line, endLine: node.position.end.line });
         removals.push({ parent, index });
       }
     });

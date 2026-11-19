@@ -170,7 +170,10 @@ export function Search() {
         return res.json() as Promise<SearchRecord[]>;
       })
       .then((data) => {
-        if (!cancelled) setRecords(Array.isArray(data) ? data : []);
+        if (cancelled) return;
+        setRecords(Array.isArray(data) ? data : []);
+        // A failed earlier attempt is retried on the next open; clear its message once it succeeds.
+        setError(null);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : labels.searchError);
@@ -178,7 +181,7 @@ export function Search() {
     return () => {
       cancelled = true;
     };
-  }, [open, records, indexUrl]);
+  }, [open, records, indexUrl, labels.searchError]);
 
   useEffect(() => {
     if (!open) return;

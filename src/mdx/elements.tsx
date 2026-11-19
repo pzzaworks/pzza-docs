@@ -11,7 +11,8 @@ export function Anchor({ href, children, className, ...rest }: ComponentPropsWit
       </a>
     );
   }
-  const internal = href.startsWith("/") || href.startsWith("#");
+  // `//host/path` is protocol-relative, so it leaves the site like any absolute URL.
+  const internal = (href.startsWith("/") && !href.startsWith("//")) || href.startsWith("#");
   if (internal) {
     return (
       <Link href={href} className={classes} {...rest}>

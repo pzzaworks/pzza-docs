@@ -300,7 +300,8 @@ export interface PageData extends PageFrontmatter {
   /** Locale of this file, or undefined for the default locale. */
   locale?: string;
   frontmatter: Record<string, unknown>;
-  lastModified: Date;
+  /** From the `lastModified` config source; undefined when it is `false`. */
+  lastModified?: Date;
 }
 
 export interface TocItem {

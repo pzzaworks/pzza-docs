@@ -8,7 +8,7 @@ export type HeadingProps = ComponentPropsWithoutRef<"h1"> & {
   as?: HeadingLevel;
 };
 
-/** Heading with a hover anchor link when it has an id (assigned by rehype-slug). Clicking the anchor copies the URL. */
+/** Heading with a hover anchor link when it has an id (assigned at compile time). Clicking the anchor copies the URL. */
 export function Heading({ as = 2, id, className, children, ...rest }: HeadingProps) {
   const Tag = `h${as}` as const;
   return (

@@ -1,51 +1,44 @@
-import GithubSlugger from "github-slugger";
 import type { PageData, PageTreeNode } from "../types.js";
-import { CUSTOM_ID, TOC_HIDE, TOC_ONLY } from "./remark-headings.js";
+import type { SourceHeadings } from "./rehype-structure.js";
+import { CUSTOM_ID, TOC_HIDE } from "./remark-headings.js";
 
-const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-const FENCE = /^\s*(`{3,}|~{3,})/;
+/** ATX closing sequence: only a run of `#` preceded by whitespace closes a heading (`## C#` keeps its `#`). */
+const ATX_CLOSING = /\s+#+\s*$/;
+
+/** Heading text with the controls the compiler strips (`[#id]`, `[!toc]`) removed, in the same order. */
+function stripControls(text: string): string {
+  return text.replace(CUSTOM_ID, "").replace(TOC_HIDE, "").replace(/\s+$/, "");
+}
 
 /**
  * Markdown for LLM consumption: frontmatter stripped, the title as an H1 when the
- * body has none, and every heading suffixed with its anchor as `[#id]` so
- * agents can deep-link into the rendered page.
+ * body has none, `[toc]` headings dropped, and every rendered heading suffixed
+ * with its anchor as `[#id]` so agents can deep-link into the rendered page.
+ *
+ * Headings are located by their source lines as recorded by the compiler, so
+ * the anchors are exactly the ids on the HTML page (links, emphasis or inline
+ * JSX in a heading do not change them) and `#` lines inside code fences, JSX
+ * expressions or comments are left alone.
  */
-export function toMarkdown(page: PageData, body: string): string {
-  const slugger = new GithubSlugger();
-  const lines = body.split("\n");
-  const out: string[] = [];
-  let fence: string | undefined;
-  let hasH1 = false;
-
-  for (const line of lines) {
-    const fenceMatch = FENCE.exec(line);
-    if (fenceMatch?.[1]) {
-      if (!fence) fence = fenceMatch[1];
-      else if (line.trim().startsWith(fence)) fence = undefined;
-      out.push(line);
-      continue;
-    }
-    if (fence) {
-      out.push(line);
-      continue;
-    }
-
-    const heading = HEADING.exec(line);
-    if (!heading?.[1] || heading[2] === undefined) {
-      out.push(line);
-      continue;
-    }
-
-    let text = heading[2];
-    if (TOC_ONLY.test(text)) continue;
-    text = text.replace(TOC_HIDE, "");
-    const custom = CUSTOM_ID.exec(text);
-    text = text.replace(CUSTOM_ID, "").trim();
-    const id = custom?.[1] ?? slugger.slug(text);
-    if (heading[1].length === 1) hasH1 = true;
-    out.push(`${heading[1]} ${text} [#${id}]`);
+export function toMarkdown(page: PageData, body: string, source: SourceHeadings): string {
+  const lines = body.split(/\r?\n/);
+  const drop = new Set<number>();
+  for (const range of source.tocOnly) {
+    for (let line = range.startLine; line <= range.endLine; line += 1) drop.add(line);
   }
 
+  for (const heading of source.headings) {
+    // ATX headings span one line; setext headings end with their underline, so the text ends a line earlier.
+    const atx = heading.startLine === heading.endLine;
+    const index = (atx ? heading.startLine : heading.endLine - 1) - 1;
+    const line = lines[index];
+    if (line === undefined || heading.id === "") continue;
+    const text = stripControls(atx ? line.replace(ATX_CLOSING, "") : line);
+    lines[index] = `${text} [#${heading.id}]`;
+  }
+
+  const out = lines.filter((_, index) => !drop.has(index + 1));
+  const hasH1 = source.headings.some((heading) => heading.depth === 1);
   const header = hasH1 ? [] : [`# ${page.title}`, "", ...(page.description ? [page.description, ""] : [])];
   return [...header, ...out].join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 }

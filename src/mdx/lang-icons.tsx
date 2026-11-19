@@ -99,8 +99,9 @@ const ICONS: Record<string, Glyph> = {
 
 /** Returns the icon component for a language, or the generic file icon. */
 export function resolveLangIcon(lang: string | undefined): Glyph {
-  if (!lang) return FileIcon;
-  return ICONS[lang.toLowerCase()] ?? FileIcon;
+  const key = lang?.toLowerCase();
+  // Own keys only: a fence language such as "constructor" must not resolve to an Object.prototype member.
+  return key && Object.hasOwn(ICONS, key) ? (ICONS[key] ?? FileIcon) : FileIcon;
 }
 
 export function LangIcon({ lang, size = 14, ...rest }: LangIconProps) {

@@ -318,6 +318,22 @@ html[data-theme="dark"] {
 .pd-mobile-trigger {
   display: inline-flex;
 }
+/* Hamburger and close icons share one cell and crossfade with a quarter turn. */
+.pd-mobile-trigger-icon {
+  display: grid;
+}
+.pd-mobile-trigger-icon > svg {
+  grid-area: 1 / 1;
+  transition: opacity var(--pd-transition), transform var(--pd-transition);
+}
+.pd-mobile-trigger[aria-expanded="true"] .pd-mobile-trigger-menu {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+.pd-mobile-trigger[aria-expanded="false"] .pd-mobile-trigger-close {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
 
 /* ---------- Layout body ---------- */
 
@@ -582,6 +598,34 @@ html[data-theme="dark"] {
   to {
     transform: none;
     opacity: 1;
+  }
+}
+/* Exit: MobileNav keeps the overlay mounted until these animations finish. */
+.pd-mobile-overlay[data-state="closed"] {
+  pointer-events: none;
+  animation: pd-fade-out var(--pd-transition) forwards;
+}
+.pd-mobile-overlay[data-state="closed"] .pd-mobile-drawer {
+  animation: pd-slide-out var(--pd-transition) forwards;
+}
+[dir="rtl"] .pd-mobile-overlay[data-state="closed"] .pd-mobile-drawer {
+  animation-name: pd-slide-out-rtl;
+}
+@keyframes pd-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pd-slide-out {
+  to {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+@keyframes pd-slide-out-rtl {
+  to {
+    transform: translateX(16px);
+    opacity: 0;
   }
 }
 

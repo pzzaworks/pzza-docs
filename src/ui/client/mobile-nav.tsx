@@ -26,12 +26,34 @@ function focusables(root: HTMLElement): HTMLElement[] {
 export function MobileNav({ children, brand }: MobileNavProps) {
   const labels = useLabels();
   const [open, setOpen] = useState(false);
+  // Keeps the drawer mounted after `open` turns false so its exit animation can play.
+  const [present, setPresent] = useState(false);
+  if (open && !present) setPresent(true);
   const pathname = usePathname();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
+
+  // Unmount once the closing animations finish. With reduced motion the
+  // duration is 0ms, and with no animations at all the list is empty, so both
+  // settle right away. A cancelled animation (reopened mid-exit) also settles,
+  // and the render guard above keeps the drawer mounted in that case.
+  useEffect(() => {
+    if (open || !present) return;
+    const overlay = overlayRef.current;
+    let active = true;
+    const done = () => {
+      if (active) setPresent(false);
+    };
+    const animations = overlay ? overlay.getAnimations({ subtree: true }) : [];
+    Promise.all(animations.map((animation) => animation.finished)).then(done, done);
+    return () => {
+      active = false;
+    };
+  }, [open, present]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,10 +115,21 @@ export function MobileNav({ children, brand }: MobileNavProps) {
         aria-expanded={open}
         aria-controls="pd-mobile-drawer"
       >
-        {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+        {/* Both icons stay rendered so they can crossfade on aria-expanded. */}
+        <span className="pd-mobile-trigger-icon" aria-hidden>
+          <Menu size={18} className="pd-mobile-trigger-menu" />
+          <X size={18} className="pd-mobile-trigger-close" />
+        </span>
       </button>
-      {open ? (
-        <div className="pd-mobile-overlay" onClick={() => setOpen(false)} role="presentation">
+      {present ? (
+        <div
+          ref={overlayRef}
+          className="pd-mobile-overlay"
+          data-state={open ? "open" : "closed"}
+          inert={!open}
+          onClick={() => setOpen(false)}
+          role="presentation"
+        >
           <div
             id="pd-mobile-drawer"
             ref={drawerRef}

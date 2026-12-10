@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/pzzadocs.svg" alt="PzzaDocs" width="80" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/pzzadocs.svg" />
+    <img src="assets/pzzadocs-ink.svg" alt="PzzaDocs" width="80" />
+  </picture>
 </p>
 
 Customizable MDX documentation framework for Next.js. Drop a folder of MDX files into your app and get a complete docs site with sidebar, search, theming, and LLM-ready outputs.

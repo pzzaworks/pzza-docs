@@ -21,7 +21,13 @@
     "mdx",
     "documentation",
     "docs",
-    "react"
+    "react",
+    "docs-framework",
+    "documentation-generator",
+    "app-router",
+    "mermaid",
+    "katex",
+    "llms-txt"
   ],
   "files": [
     "dist"

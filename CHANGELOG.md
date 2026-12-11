@@ -2,7 +2,7 @@
 
 All notable changes to the `pzzadocs` package. Versions follow [Semantic Versioning](https://semver.org/), and the dates are the npm publish dates (UTC).
 
-## Unreleased
+## 0.1.8 - 2026-12-11
 
 ### Added
 

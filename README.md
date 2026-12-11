@@ -79,9 +79,9 @@ Write content in `content/docs/*.mdx`, order it with `meta.json`, and import `pz
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://astreus.org/docs"><img src="assets/showcase/astreus.jpg" alt="Astreus docs" width="100%" /></a>
+<a href="https://astreus.org/docs"><img src="assets/showcase/astreus.jpg" alt="Astreus AI docs" width="100%" /></a>
 <br />
-<a href="https://astreus.org/docs"><b>Astreus</b></a> - TypeScript framework for building agents
+<a href="https://astreus.org/docs"><b>Astreus AI</b></a> - TypeScript framework for building agents
 </td>
 <td width="50%" valign="top">
 <a href="https://forgetless.org/docs"><img src="assets/showcase/forgetless.jpg" alt="Forgetless docs" width="100%" /></a>

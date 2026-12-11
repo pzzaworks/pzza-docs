@@ -169,6 +169,11 @@ export interface HeaderConfig {
   transparentMode?: HeaderTransparentMode;
 }
 
+export interface FooterConfig {
+  /** Shows the "Powered by PzzaDocs" link in the page footer. Pass it to `DocsPage` as `poweredBy`. Defaults to true. */
+  poweredBy?: boolean;
+}
+
 /** How translated content is laid out: `page.de.mdx` next to the source, or one directory per locale. */
 export type LocaleStrategy = "suffix" | "directory";
 
@@ -242,6 +247,7 @@ export interface DocsConfig {
   math?: MathConfig;
   sidebar?: SidebarConfig;
   header?: HeaderConfig;
+  footer?: FooterConfig;
   lastModified?: LastModifiedSource;
   /** Default locale. With the suffix strategy, files without a suffix belong to it; with the directory strategy it names the source directory. */
   defaultLocale?: string;
@@ -268,6 +274,7 @@ export interface ResolvedDocsConfig extends DocsConfig {
   math: Required<MathConfig>;
   sidebar: Required<SidebarConfig>;
   header: Required<HeaderConfig>;
+  footer: Required<FooterConfig>;
   lastModified: LastModifiedSource;
   locales: string[];
   localeStrategy: LocaleStrategy;

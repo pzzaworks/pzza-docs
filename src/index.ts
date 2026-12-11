@@ -27,6 +27,7 @@ export type {
   BreadcrumbItem,
   CompiledPage,
   DocsConfig,
+  FooterConfig,
   HeaderConfig,
   HeaderTransparentMode,
   ImageLogo,

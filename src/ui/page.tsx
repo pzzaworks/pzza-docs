@@ -28,6 +28,8 @@ export interface DocsPageProps {
   locale?: string;
   /** UI strings for the current locale, for the server-rendered footer. */
   labels?: Partial<UiLabels>;
+  /** Shows the "Powered by PzzaDocs" footer link. Pass `config.footer.poweredBy`. Defaults to true. */
+  poweredBy?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -40,11 +42,11 @@ function formatDate(value: Date | string, locale: string): { iso: string; label:
   };
 }
 
-/** The footer attribution is part of the framework and is always shown. */
+/** Target of the footer attribution, shown unless `poweredBy` is false. */
 const POWERED_BY_HREF = "https://docs.pzza.works";
 
 /** Article column with breadcrumbs, page actions, prose body, right-hand TOC and footer navigation. */
-export function DocsPage({ toc = [], tree, url, breadcrumbs, neighbours, full, lastModified, editUrl, markdownUrl, siteUrl, locale = "en-US", labels, className, children }: DocsPageProps) {
+export function DocsPage({ toc = [], tree, url, breadcrumbs, neighbours, full, lastModified, editUrl, markdownUrl, siteUrl, locale = "en-US", labels, poweredBy = true, className, children }: DocsPageProps) {
   const date = lastModified ? formatDate(lastModified, locale) : undefined;
   const text = { ...DEFAULT_LABELS, ...labels };
   const showBreadcrumbs = Boolean(breadcrumbs || tree);
@@ -61,22 +63,26 @@ export function DocsPage({ toc = [], tree, url, breadcrumbs, neighbours, full, l
         {children}
         <footer className="pd-page-footer">
           {neighbours || tree ? <Pagination neighbours={neighbours} tree={tree} url={url} /> : null}
-          <div className="pd-page-meta">
+          {date || poweredBy ? (
+            <div className="pd-page-meta">
               {date ? (
                 <span>
                   {text.lastUpdated} <time dateTime={date.iso}>{date.label}</time>
                 </span>
               ) : null}
-              <a href={POWERED_BY_HREF} target="_blank" rel="noreferrer noopener" className="pd-powered-by">
-                <span className="pd-powered-by-label">Powered by</span>
-                <span className="pd-powered-by-brand">
-                  <span className="pd-powered-by-mark">
-                    <PzzadocsMark />
+              {poweredBy ? (
+                <a href={POWERED_BY_HREF} target="_blank" rel="noreferrer noopener" className="pd-powered-by">
+                  <span className="pd-powered-by-label">Powered by</span>
+                  <span className="pd-powered-by-brand">
+                    <span className="pd-powered-by-mark">
+                      <PzzadocsMark />
+                    </span>
+                    <span className="pd-powered-by-name">PzzaDocs</span>
                   </span>
-                  <span className="pd-powered-by-name">PzzaDocs</span>
-                </span>
-              </a>
+                </a>
+              ) : null}
             </div>
+          ) : null}
         </footer>
       </article>
       {toc.length > 0 ? <TOC items={toc} variant={full ? "bar" : "auto"} /> : null}

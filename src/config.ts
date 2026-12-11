@@ -57,6 +57,9 @@ export function defineConfig(config: DocsConfig): ResolvedDocsConfig {
     header: {
       transparentMode: config.header?.transparentMode ?? "none",
     },
+    footer: {
+      poweredBy: config.footer?.poweredBy ?? true,
+    },
     lastModified: config.lastModified ?? "git",
     locales: config.locales ?? [],
     localeStrategy: config.localeStrategy ?? "suffix",

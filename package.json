@@ -1,7 +1,7 @@
 {
   "name": "pzzadocs",
   "version": "0.1.7",
-  "description": "A customizable MDX docs framework for Next.js.",
+  "description": "MDX documentation framework for Next.js",
   "type": "module",
   "license": "MIT",
   "author": {
@@ -32,6 +32,9 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "sideEffects": [
     "*.css"
   ],

@@ -7,8 +7,12 @@
 
 Customizable MDX documentation framework for Next.js. Drop a folder of MDX files into your app and get a complete docs site with sidebar, search, theming, and LLM-ready outputs.
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="PzzaDocs in light and dark mode: sidebar, code block with diff markers, Mermaid diagram and the search palette" width="100%" />
+</p>
+
 [![npm version](https://img.shields.io/npm/v/pzzadocs.svg)](https://www.npmjs.com/package/pzzadocs)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org/)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D22.12.0-brightgreen)](https://nodejs.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -70,6 +74,37 @@ Write content in `content/docs/*.mdx`, order it with `meta.json`, and import `pz
 - **LLM Outputs**: `llms.txt`, `llms-full.txt`, per-page Markdown, and copy or open-in-assistant page actions
 - **Server-first**: React Server Components, runtime MDX compilation with caching, static generation ready
 
+## Built with PzzaDocs
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://astreus.org/docs"><img src="assets/showcase/astreus.jpg" alt="Astreus docs" width="100%" /></a>
+<br />
+<a href="https://astreus.org/docs"><b>Astreus</b></a> - TypeScript framework for building agents
+</td>
+<td width="50%" valign="top">
+<a href="https://forgetless.org/docs"><img src="assets/showcase/forgetless.jpg" alt="Forgetless docs" width="100%" /></a>
+<br />
+<a href="https://forgetless.org/docs"><b>Forgetless</b></a> - Rust library that fits LLM context into a token budget
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://code.pzza.works/docs"><img src="assets/showcase/pzzacode.jpg" alt="PzzaCode docs" width="100%" /></a>
+<br />
+<a href="https://code.pzza.works/docs"><b>PzzaCode</b></a> - Desktop app for running coding agent sessions side by side
+</td>
+<td width="50%" valign="top">
+<a href="https://veroraprotocol.com/docs"><img src="assets/showcase/verora.jpg" alt="Verora Protocol docs" width="100%" /></a>
+<br />
+<a href="https://veroraprotocol.com/docs"><b>Verora Protocol</b></a> - Decentralized agent oracle protocol
+</td>
+</tr>
+</table>
+
+More on the [showcase page](https://docs.pzza.works/showcase).
+
 ## Documentation
 
 For detailed documentation and guides, visit:
@@ -93,6 +128,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Contact
 
-PzzaWorks - [https://pzza.works](https://pzza.works)
+pzzaworks - [https://pzza.works](https://pzza.works)
 
 Project Link: [https://github.com/pzzaworks/pzza-docs](https://github.com/pzzaworks/pzza-docs)

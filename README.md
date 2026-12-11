@@ -17,7 +17,21 @@ Customizable MDX documentation framework for Next.js. Drop a folder of MDX files
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Installation
+## Getting Started
+
+### New project
+
+Scaffold a Next.js site with PzzaDocs, starter content, search, and `llms.txt` routes already wired up:
+
+```bash
+npx create-pzzadocs my-docs
+cd my-docs
+npm run dev
+```
+
+Then open [http://localhost:3000/docs](http://localhost:3000/docs). `pnpm create pzzadocs`, `yarn create pzzadocs`, and `bun create pzzadocs` work too.
+
+### Existing Next.js app
 
 ```bash
 npm install pzzadocs

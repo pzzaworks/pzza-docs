@@ -1,6 +1,6 @@
 {
   "name": "pzzadocs",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "MDX documentation framework for Next.js",
   "type": "module",
   "license": "MIT",

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DEFAULT_LABELS } from "../labels.js";
+import { getBreadcrumbsFromTree, getNeighboursFromTree } from "../tree.js";
 import type { BreadcrumbItem, Neighbours, PageTreeNode, TocItem, UiLabels } from "../types.js";
 import { Breadcrumbs } from "./client/breadcrumbs.js";
 import { PageActions } from "./client/page-actions.js";
@@ -51,18 +52,25 @@ export function DocsPage({ toc = [], tree, url, breadcrumbs, neighbours, full, l
   const text = { ...DEFAULT_LABELS, ...labels };
   const showBreadcrumbs = Boolean(breadcrumbs || tree);
   const showActions = Boolean(markdownUrl || editUrl);
+  // Breadcrumbs and Pagination are client components, so a `tree` prop is serialized into the
+  // payload of every page. With a known URL both are derived here and only the result crosses
+  // over; the tree is passed on only when the client has to resolve them from the pathname.
+  const derivable = tree !== undefined && url !== undefined;
+  // The page itself is the h1; only its ancestors are shown.
+  const crumbs = breadcrumbs ?? (derivable ? getBreadcrumbsFromTree(tree, url).slice(0, -1) : undefined);
+  const links = neighbours ?? (derivable ? getNeighboursFromTree(tree, url) : undefined);
   return (
     <div className={["pd-page", className].filter(Boolean).join(" ")} data-full={full ? "" : undefined}>
       <article className="pd-article">
         {showBreadcrumbs || showActions ? (
           <div className="pd-article-top">
-            {showBreadcrumbs ? <Breadcrumbs items={breadcrumbs} tree={tree} url={url} /> : <span />}
+            {showBreadcrumbs ? <Breadcrumbs items={crumbs} tree={crumbs ? undefined : tree} url={url} /> : <span />}
             {showActions ? <PageActions markdownUrl={markdownUrl} editUrl={editUrl} pageUrl={url} siteUrl={siteUrl} /> : null}
           </div>
         ) : null}
         {children}
         <footer className="pd-page-footer">
-          {neighbours || tree ? <Pagination neighbours={neighbours} tree={tree} url={url} /> : null}
+          {neighbours || tree ? <Pagination neighbours={links} tree={links ? undefined : tree} url={url} /> : null}
           {date || poweredBy ? (
             <div className="pd-page-meta">
               {date ? (

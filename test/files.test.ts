@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FileStore } from "../src/source/files.js";
 import { contentDir, page, sourceFor } from "./helpers.js";
 
 describe("locales", () => {
@@ -54,6 +55,30 @@ describe("last modified and caching", () => {
     const later = new Date(Date.now() + 5000);
     await utimes(path.join(dir, "index.mdx"), later, later);
     assert.match(await html(), /Second version/);
+  });
+
+  it("walks the content folder once without watch and on every scan with it", async () => {
+    const dir = await contentDir({ "index.mdx": page("Home") });
+    const storeFor = (watch: boolean) =>
+      new FileStore({ contentDir: dir, baseUrl: "/docs", locales: [], strategy: "suffix", prefix: "as-needed", lastModified: "fs", watch });
+    const fixed = storeFor(false);
+    const watching = storeFor(true);
+    const titles = async (store: FileStore) => (await store.scan()).root.pages.map((p) => p.title).sort();
+
+    assert.deepEqual(await titles(fixed), ["Home"]);
+    assert.deepEqual(await titles(watching), ["Home"]);
+    await writeFile(path.join(dir, "guide.mdx"), page("Guide"));
+    assert.deepEqual(await titles(fixed), ["Home"]);
+    assert.equal(await fixed.scan(), await fixed.scan());
+    assert.deepEqual(await titles(watching), ["Guide", "Home"]);
+  });
+
+  it("reports a failed walk again instead of caching it", async () => {
+    const dir = await contentDir({ "index.mdx": page("Home"), "meta.json": "[]" });
+    const store = new FileStore({ contentDir: dir, baseUrl: "/docs", locales: [], strategy: "suffix", prefix: "as-needed", lastModified: "fs", watch: false });
+    await assert.rejects(store.scan(), /Invalid meta\.json/);
+    await writeFile(path.join(dir, "meta.json"), "{}");
+    assert.deepEqual((await store.scan()).root.pages.map((p) => p.title), ["Home"]);
   });
 
   it('leaves lastModified unset with lastModified: false', async () => {

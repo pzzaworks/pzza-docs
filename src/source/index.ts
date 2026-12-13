@@ -21,7 +21,7 @@ export interface Source {
   /** Compiles and returns one page, or undefined when the slug has no file. */
   getPage(slug?: string[], locale?: string): Promise<CompiledPage | undefined>;
   getPageTree(locale?: string): Promise<PageTreeNode[]>;
-  /** Flat record list for the search endpoint. Compiles every page; cached until any content file changes. */
+  /** Flat record list for the search endpoint. Compiles every page; cached until any content file changes (in production, for the life of the process). */
   getSearchIndex(locale?: string): Promise<SearchRecord[]>;
   getNeighbours(slug?: string[], locale?: string): Promise<Neighbours>;
   /** Raw Markdown of a page with heading anchors appended as `[#id]`. */
@@ -70,6 +70,9 @@ export function createSourceWithComponents(config: ResolvedDocsConfig, component
     strategy: config.localeStrategy,
     prefix: config.localePrefix,
     lastModified: config.lastModified,
+    // Content only changes under a running process in development; a production build or
+    // server reads the folder once instead of walking it again for every page lookup.
+    watch: process.env.NODE_ENV !== "production",
   });
   const compiledCache = new Map<string, CompiledCacheEntry>();
   const codeThemes = resolveCodeThemes(config.theme);

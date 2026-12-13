@@ -2,6 +2,13 @@
 
 All notable changes to the `pzzadocs` package. Versions follow [Semantic Versioning](https://semver.org/), and the dates are the npm publish dates (UTC).
 
+## Unreleased
+
+### Changed
+
+- In production (`next build` and `next start`) the content folder is read once per process instead of on every page lookup, so build time grows linearly with the page count. Content edits on a running production server need a restart or a new deploy; development still picks them up at once.
+- `DocsPage` derives breadcrumbs and previous and next links on the server when it gets a `url`, so the page tree is no longer serialized into every page's payload.
+
 ## 0.1.8 - 2026-12-11
 
 ### Added

@@ -105,6 +105,13 @@ export interface FileStoreOptions {
   strategy: LocaleStrategy;
   prefix: LocalePrefix;
   lastModified: LastModifiedSource;
+  /**
+   * Re-reads the content folder on every scan so edits show up at once (development).
+   * When false the first scan of a locale is kept for the life of the process: a production
+   * build or server renders fixed content, and walking the folder again for every page lookup
+   * makes the build time grow with the square of the page count.
+   */
+  watch: boolean;
 }
 
 /** The page fields that depend on which locale is being served rather than on the file. */
@@ -121,6 +128,7 @@ interface FileIdentity {
 export class FileStore {
   private readonly fileCache = new Map<string, CacheEntry<LoadedFile>>();
   private readonly metaCache = new Map<string, CacheEntry<MetaFile>>();
+  private readonly scanCache = new Map<string, Promise<ScanResult>>();
   readonly contentDir: string;
   private readonly baseUrl: string;
   private readonly locales: readonly string[];
@@ -128,6 +136,7 @@ export class FileStore {
   private readonly strategy: LocaleStrategy;
   private readonly prefix: LocalePrefix;
   private readonly lastModifiedSource: LastModifiedSource;
+  private readonly watch: boolean;
 
   constructor(options: FileStoreOptions) {
     this.contentDir = options.contentDir;
@@ -137,6 +146,7 @@ export class FileStore {
     this.strategy = options.strategy;
     this.prefix = options.prefix;
     this.lastModifiedSource = options.lastModified;
+    this.watch = options.watch;
     if (this.strategy === "directory" && !this.defaultLocale) {
       throw new Error('The "directory" locale strategy needs `defaultLocale`: it names the directory holding the source content.');
     }
@@ -173,8 +183,10 @@ export class FileStore {
    * `scan` re-labels it for the locale actually being served.
    */
   async loadFile(absolutePath: string): Promise<LoadedFile> {
-    const info = await stat(absolutePath);
     const cached = this.fileCache.get(absolutePath);
+    // Without `watch` the content is fixed, so a file read once is never checked again.
+    if (cached && !this.watch) return cached.value;
+    const info = await stat(absolutePath);
     if (cached && cached.mtimeMs === info.mtimeMs) return cached.value;
 
     const raw = await readFile(absolutePath, "utf8");
@@ -239,6 +251,21 @@ export class FileStore {
     if (locale !== undefined && !this.locales.includes(locale)) {
       throw new Error(`Unknown locale "${locale}". Add it to \`locales\` in the docs config.`);
     }
+    if (this.watch) return this.walk(locale);
+    const key = locale ?? "";
+    let pending = this.scanCache.get(key);
+    if (!pending) {
+      pending = this.walk(locale);
+      this.scanCache.set(key, pending);
+      // A failed walk (for example invalid meta.json) is not kept, so the next call reports it again.
+      pending.catch(() => {
+        if (this.scanCache.get(key) === pending) this.scanCache.delete(key);
+      });
+    }
+    return pending;
+  }
+
+  private async walk(locale: string | undefined): Promise<ScanResult> {
     const hash = createHash("sha1");
     const root = this.strategy === "directory" ? await this.scanLocaleDirs("", locale, hash) : await this.scanDir("", locale, hash);
     return { root, hash: hash.digest("hex") };

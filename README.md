@@ -242,11 +242,11 @@ The tests run the TypeScript sources directly through Node's type stripping and 
 
 ## Community
 
-Questions and ideas are welcome in [GitHub Discussions](https://github.com/pzzaworks/pzza-docs/discussions). Report bugs in [Issues](https://github.com/pzzaworks/pzza-docs/issues).
+Questions and ideas are welcome in [GitHub Discussions](https://github.com/pzzaworks/pzza-docs/discussions). Report bugs in [Issues](https://github.com/pzzaworks/pzza-docs/issues). Report security vulnerabilities privately through [GitHub's vulnerability reporting](https://github.com/pzzaworks/pzza-docs/security/advisories/new), never in public issues.
 
 ## Contributing
 
-Contributions are welcome. Open an issue or a discussion first for larger changes. Before sending a pull request, run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`, and add an entry to [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
+Contributions are welcome. Read the [contributing guide](https://github.com/pzzaworks/.github/blob/main/CONTRIBUTING.md) and open an issue or a discussion first for larger changes. Before sending a pull request, run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`, and add an entry to [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
 
 ## License
 

@@ -184,14 +184,14 @@ The source returned by `createSource` provides `getPage`, `getPages`, `getPageTr
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://astreus.org/docs"><img src="assets/showcase/astreus.jpg" alt="Astreus AI docs" width="100%" /></a>
+<a href="https://astreus.pzza.works/docs"><img src="assets/showcase/astreus.jpg" alt="Astreus AI docs" width="100%" /></a>
 <br />
-<a href="https://astreus.org/docs"><b>Astreus AI</b></a> - TypeScript framework for building agents
+<a href="https://astreus.pzza.works/docs"><b>Astreus AI</b></a> - TypeScript framework for building agents
 </td>
 <td width="50%" valign="top">
-<a href="https://forgetless.org/docs"><img src="assets/showcase/forgetless.jpg" alt="Forgetless docs" width="100%" /></a>
+<a href="https://forgetless.pzza.works/docs"><img src="assets/showcase/forgetless.jpg" alt="Forgetless docs" width="100%" /></a>
 <br />
-<a href="https://forgetless.org/docs"><b>Forgetless</b></a> - Rust library that fits LLM context into a token budget
+<a href="https://forgetless.pzza.works/docs"><b>Forgetless</b></a> - Rust library that fits LLM context into a token budget
 </td>
 </tr>
 <tr>
@@ -201,9 +201,9 @@ The source returned by `createSource` provides `getPage`, `getPages`, `getPageTr
 <a href="https://code.pzza.works/docs"><b>PzzaCode</b></a> - Desktop app for running coding agent sessions side by side
 </td>
 <td width="50%" valign="top">
-<a href="https://veroraprotocol.com/docs"><img src="assets/showcase/verora.jpg" alt="Verora Protocol docs" width="100%" /></a>
+<a href="https://verora.pzza.works/docs"><img src="assets/showcase/verora.jpg" alt="Verora Protocol docs" width="100%" /></a>
 <br />
-<a href="https://veroraprotocol.com/docs"><b>Verora Protocol</b></a> - Decentralized agent oracle protocol
+<a href="https://verora.pzza.works/docs"><b>Verora Protocol</b></a> - Decentralized agent oracle protocol
 </td>
 </tr>
 </table>
